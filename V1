@@ -1,0 +1,785 @@
+import React, { useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import { Camera, FileImage, Home, Upload, ChevronLeft, ChevronRight, AlertTriangle, ShieldCheck, Droplets, Wind, Snowflake, Hammer, Download, User, MapPin, CalendarDays, Presentation, CheckCircle2, ClipboardList, History, Phone, Mail, CalendarCheck2, Save, Trash2, ImageIcon, ArrowRightLeft } from "lucide-react";
+
+const brand = {
+  name: "AAA Property Expertise",
+  phone: "908-669-9123",
+  email: "Sales@aaapropertyexpertise.com",
+  colors: {
+    primary: "#355f8c",
+    secondary: "#6ea3cc",
+    dark: "#0f172a",
+    light: "#f8fafc",
+  },
+};
+
+const damageLibrary = {
+  lifted_shingles: {
+    label: "Lifted Shingles",
+    icon: Wind,
+    exterior: "Wind can break the seal on shingles and allow water to travel underneath the roofing system.",
+    progression: "If not addressed, lifted shingles often become missing shingles, exposed underlayment, and active leak points.",
+    interior: "Moisture can reach decking, attic insulation, ceilings, and wall cavities before a visible leak appears.",
+    urgency: "This often qualifies for quick intervention because damage tends to worsen with the next storm event.",
+    repTalkTrack: "These shingles are no longer sealing correctly. That means the roof is vulnerable right now, even if you have not seen staining inside yet.",
+    outcomeTitle: "What this can become",
+  },
+  missing_shingles: {
+    label: "Missing Shingles",
+    icon: AlertTriangle,
+    exterior: "Missing shingles expose the roof system directly to wind-driven rain and UV degradation.",
+    progression: "This can quickly turn into felt exposure, decking deterioration, and broader system failure.",
+    interior: "Water can penetrate into the attic, causing staining, wet insulation, mold risk, and drywall damage.",
+    urgency: "Open roof areas should be documented and addressed immediately.",
+    repTalkTrack: "Once material is missing, the home is no longer fully protected in that area. This is one of the clearest signs the roof needs action.",
+    outcomeTitle: "What this can become",
+  },
+  granule_loss: {
+    label: "Granule Loss",
+    icon: ShieldCheck,
+    exterior: "Granule loss weakens the shingle surface and accelerates aging from sun and weather exposure.",
+    progression: "Over time this can lead to brittleness, cracking, shortened roof life, and compromised waterproofing.",
+    interior: "As the roofing system breaks down, water intrusion can eventually affect insulation and finished ceilings.",
+    urgency: "This is often overlooked from the ground but can indicate storm impact or advanced wear.",
+    repTalkTrack: "Granule loss is usually the beginning of a bigger problem. The roof may still look acceptable from the street, but performance is already declining.",
+    outcomeTitle: "What this can become",
+  },
+  flashing_failure: {
+    label: "Flashing Failure",
+    icon: Hammer,
+    exterior: "Damaged or lifted flashing around chimneys, walls, and penetrations creates direct entry points for water.",
+    progression: "Leaks commonly spread from these transition points because water follows seams and gaps.",
+    interior: "This often shows up as attic staining, ceiling discoloration, wall moisture, or hidden rot around framing.",
+    urgency: "Flashing issues are high-risk because small failures can produce major interior damage.",
+    repTalkTrack: "The field shingles may not be the only issue. These transition points are where a lot of costly leaks actually begin.",
+    outcomeTitle: "What this can become",
+  },
+  siding_damage: {
+    label: "Siding Damage",
+    icon: Home,
+    exterior: "Cracked, displaced, or punctured siding can allow water behind the wall assembly.",
+    progression: "Moisture behind siding can lead to sheathing damage, insulation issues, and concealed mold growth.",
+    interior: "Over time, homeowners may see wall staining, peeling paint, soft drywall, or musty odor inside.",
+    urgency: "Exterior wall damage should be documented before water intrusion spreads further.",
+    repTalkTrack: "Even when siding damage looks minor outside, the bigger concern is what the moisture does behind the wall over time.",
+    outcomeTitle: "What this can become",
+  },
+  gutter_damage: {
+    label: "Gutter / Drainage Damage",
+    icon: Droplets,
+    exterior: "Damaged gutters and leaders can dump water where it does not belong and overload roof edges and wall areas.",
+    progression: "Poor drainage contributes to fascia damage, soffit deterioration, erosion, and overflow into vulnerable areas.",
+    interior: "Water can back up into roof edges and contribute to stains, wood rot, and concealed moisture issues.",
+    urgency: "Drainage defects often accelerate otherwise manageable roof and siding damage.",
+    repTalkTrack: "Sometimes the problem is not only the roof covering itself. The drainage system is what keeps water moving away from the house.",
+    outcomeTitle: "What this can become",
+  },
+  ice_dam_risk: {
+    label: "Ice Dam / Winter Damage",
+    icon: Snowflake,
+    exterior: "Freeze-thaw cycles can push water back under shingles at the eaves, especially where ventilation or insulation conditions are poor.",
+    progression: "Repeated winter stress can compromise edge details, underlayment, and the roof deck.",
+    interior: "This frequently leads to attic moisture, ceiling stains, wet insulation, and mold risk near exterior walls.",
+    urgency: "Past winter damage should be reviewed before the next cold season.",
+    repTalkTrack: "A roof can look decent after winter and still have hidden edge-related water intrusion that shows up later inside the home.",
+    outcomeTitle: "What this can become",
+  },
+};
+
+const comparisonReferenceByType = {
+  lifted_shingles: {
+    now: "Loose, creased, or lifted shingle tabs that no longer seal tightly.",
+    later: "Wind-driven rain enters under the shingle and eventually affects the deck and attic.",
+  },
+  missing_shingles: {
+    now: "Exposed areas where the roofing system has lost material.",
+    later: "Direct water entry, underlayment breakdown, and a much higher chance of interior staining.",
+  },
+  granule_loss: {
+    now: "Surface wear that looks minor from the ground but indicates performance loss.",
+    later: "Accelerated aging, cracking, brittleness, and shortened roof life.",
+  },
+  flashing_failure: {
+    now: "Transition-point weakness around penetrations, walls, and chimneys.",
+    later: "Targeted leaking at some of the most vulnerable parts of the roof system.",
+  },
+  siding_damage: {
+    now: "Cracks, punctures, or displaced siding sections.",
+    later: "Moisture behind the wall assembly leading to sheathing damage and hidden mold risk.",
+  },
+  gutter_damage: {
+    now: "Improper drainage, loose sections, overflow areas, or impact damage.",
+    later: "Water dumping at the roof edge, fascia damage, soffit decay, and foundation-side moisture issues.",
+  },
+  ice_dam_risk: {
+    now: "Evidence of edge-related winter stress and water backup risk.",
+    later: "Moisture migration under shingles, attic issues, and repeated seasonal damage.",
+  },
+};
+
+const comparisonSlides = [
+  {
+    title: "How Exterior Damage Reaches The Interior",
+    body: "Most homeowners only see the last part of the problem. Water usually travels through multiple layers before it becomes visible inside the home.",
+    bullets: ["Roof covering is compromised", "Moisture reaches underlayment and deck", "Attic / insulation begins to absorb moisture", "Staining and drywall damage show up last"],
+  },
+  {
+    title: "Why Acting Early Matters",
+    body: "Early documentation makes the issue easier to explain, easier to contain, and easier to solve before it spreads.",
+    bullets: ["Prevents broader moisture spread", "Supports cleaner homeowner education", "Reduces chance of larger interior repair", "Creates a stronger case for next steps"],
+  },
+  {
+    title: "What We Look For During Inspection",
+    body: "We are not just looking for visible roof damage. We look for the damage path from the storm event to the exterior system and then to the interior risk.",
+    bullets: ["Shingle condition", "Flashing and transitions", "Drainage performance", "Evidence of progression risk"],
+  },
+];
+
+const initialHomeowner = {
+  name: "",
+  address: "",
+  rep: "",
+  date: new Date().toISOString().slice(0, 10),
+  phone: "",
+  email: "",
+  notes: "",
+  nextStep: "inspection_followup",
+  appointmentDate: "",
+};
+
+const sampleInspections = [
+  {
+    id: "sample-1",
+    homeowner: {
+      name: "Sample Homeowner",
+      address: "18 Example Lane, Warren, NJ",
+      rep: "Jeremy Torain",
+      date: new Date().toISOString().slice(0, 10),
+      phone: "",
+      email: "",
+      notes: "Inspection summary saved for follow-up.",
+      nextStep: "claim_review",
+      appointmentDate: "",
+    },
+    photos: [],
+    createdAt: new Date().toLocaleString(),
+  },
+];
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function App() {
+  const [homeowner, setHomeowner] = useState(initialHomeowner);
+  const [photos, setPhotos] = useState([]);
+  const [savedInspections, setSavedInspections] = useState(sampleInspections);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [presentationOpen, setPresentationOpen] = useState(false);
+  const [showComparison, setShowComparison] = useState(true);
+  const uploadRef = useRef(null);
+
+  const handleUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    const enriched = await Promise.all(
+      files.map(async (file, idx) => ({
+        id: `${file.name}-${idx}-${Date.now()}`,
+        name: file.name,
+        preview: await fileToDataUrl(file),
+        damageType: "lifted_shingles",
+        location: "Front slope",
+        observation: "Observed condition to review with homeowner.",
+      }))
+    );
+    setPhotos((prev) => [...prev, ...enriched]);
+  };
+
+  const updatePhoto = (id, patch) => {
+    setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  };
+
+  const removePhoto = (id) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const resetInspection = () => {
+    setHomeowner(initialHomeowner);
+    setPhotos([]);
+    setActiveIndex(0);
+  };
+
+  const saveInspection = () => {
+    const record = {
+      id: `inspection-${Date.now()}`,
+      homeowner,
+      photos,
+      createdAt: new Date().toLocaleString(),
+    };
+    setSavedInspections((prev) => [record, ...prev]);
+  };
+
+  const loadInspection = (record) => {
+    setHomeowner(record.homeowner);
+    setPhotos(record.photos);
+    setActiveIndex(0);
+  };
+
+  const deleteInspection = (id) => {
+    setSavedInspections((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const presentationSlides = useMemo(() => {
+    const intro = {
+      kind: "cover",
+      title: homeowner.address ? `Inspection Summary for ${homeowner.address}` : "Inspection Summary",
+      subtitle: homeowner.name || "Homeowner Review",
+    };
+
+    const observed = photos.map((photo, i) => {
+      const meta = damageLibrary[photo.damageType];
+      return {
+        kind: "photo",
+        title: `Observed Condition ${i + 1}: ${meta.label}`,
+        image: photo.preview,
+        caption: `${photo.location} • ${photo.observation}`,
+        detail: meta.exterior,
+        talkTrack: meta.repTalkTrack,
+      };
+    });
+
+    const compare = showComparison
+      ? photos.map((photo, i) => {
+          const meta = damageLibrary[photo.damageType];
+          const compareText = comparisonReferenceByType[photo.damageType];
+          return {
+            kind: "compare",
+            title: `Current Condition vs Likely Progression: ${meta.label}`,
+            image: photo.preview,
+            nowText: compareText.now,
+            laterText: compareText.later,
+            index: i + 1,
+          };
+        })
+      : [];
+
+    const progression = photos.map((photo, i) => {
+      const meta = damageLibrary[photo.damageType];
+      return {
+        kind: "progression",
+        title: `${meta.outcomeTitle}: ${meta.label}`,
+        image: photo.preview,
+        caption: `Based on observed condition in photo ${i + 1}`,
+        detail: meta.progression,
+        interior: meta.interior,
+        urgency: meta.urgency,
+      };
+    });
+
+    const education = comparisonSlides.map((slide) => ({ kind: "education", ...slide }));
+
+    const close = {
+      kind: "close",
+      title: "Recommended Next Step",
+      body:
+        homeowner.nextStep === "claim_review"
+          ? "Complete a documentation review, organize findings clearly, and walk the homeowner through the insurance-related next step where applicable."
+          : homeowner.nextStep === "proposal_visit"
+            ? "Schedule the next visit to review scope, solution path, and homeowner options in detail."
+            : "Complete follow-up communication and confirm the next appointment or decision point.",
+    };
+
+    return [intro, ...observed, ...compare, ...progression, ...education, close];
+  }, [photos, homeowner, showComparison]);
+
+  const currentSlide = presentationSlides[activeIndex] || presentationSlides[0];
+
+  const nextSlide = () => setActiveIndex((i) => Math.min(i + 1, presentationSlides.length - 1));
+  const prevSlide = () => setActiveIndex((i) => Math.max(i - 1, 0));
+  const exportSummary = () => window.print();
+
+  return (
+    <div className="min-h-screen bg-slate-100 p-4 md:p-6">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl p-6 text-white shadow-xl" style={{ background: `linear-gradient(135deg, ${brand.colors.dark}, ${brand.colors.primary}, ${brand.colors.secondary})` }}>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm">
+                <Presentation className="h-4 w-4" /> {brand.name} Field Presentation Builder
+              </div>
+              <h1 className="text-3xl font-bold tracking-tight">V2 Inspection Comparison App</h1>
+              <p className="mt-2 max-w-3xl text-sm text-slate-100 md:text-base">
+                Upload real inspection photos, organize the damage story, compare current conditions against likely progression, and present a branded homeowner slideshow in the field.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button className="rounded-2xl bg-white text-slate-900 hover:bg-slate-200" onClick={() => uploadRef.current?.click()}>
+                <Upload className="mr-2 h-4 w-4" /> Upload Photos
+              </Button>
+              <Button variant="outline" className="rounded-2xl border-white/30 bg-transparent text-white hover:bg-white/10" onClick={saveInspection}>
+                <Save className="mr-2 h-4 w-4" /> Save Inspection
+              </Button>
+              <Button variant="outline" className="rounded-2xl border-white/30 bg-transparent text-white hover:bg-white/10" onClick={() => { setPresentationOpen(true); setActiveIndex(0); }}>
+                <Presentation className="mr-2 h-4 w-4" /> Launch Slideshow
+              </Button>
+              <input ref={uploadRef} type="file" accept="image/*" multiple className="hidden" onChange={handleUpload} />
+            </div>
+          </div>
+        </motion.div>
+
+        <Tabs defaultValue="intake" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 rounded-2xl">
+            <TabsTrigger value="intake">Inspection Intake</TabsTrigger>
+            <TabsTrigger value="photos">Photo Review</TabsTrigger>
+            <TabsTrigger value="presentation">Presentation Builder</TabsTrigger>
+            <TabsTrigger value="history">Inspection History</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="intake">
+            <div className="grid gap-6 lg:grid-cols-3">
+              <Card className="rounded-3xl lg:col-span-2">
+                <CardHeader>
+                  <CardTitle>Inspection Information</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Homeowner Name</Label>
+                    <Input value={homeowner.name} onChange={(e) => setHomeowner({ ...homeowner, name: e.target.value })} placeholder="John Smith" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Inspection Date</Label>
+                    <Input type="date" value={homeowner.date} onChange={(e) => setHomeowner({ ...homeowner, date: e.target.value })} />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label>Property Address</Label>
+                    <Input value={homeowner.address} onChange={(e) => setHomeowner({ ...homeowner, address: e.target.value })} placeholder="123 Main St, Warren, NJ" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Sales Rep</Label>
+                    <Input value={homeowner.rep} onChange={(e) => setHomeowner({ ...homeowner, rep: e.target.value })} placeholder="Jeremy Torain" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Homeowner Phone</Label>
+                    <Input value={homeowner.phone} onChange={(e) => setHomeowner({ ...homeowner, phone: e.target.value })} placeholder="(555) 555-5555" />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label>Homeowner Email</Label>
+                    <Input value={homeowner.email} onChange={(e) => setHomeowner({ ...homeowner, email: e.target.value })} placeholder="example@email.com" />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label>Inspection Notes</Label>
+                    <Textarea value={homeowner.notes} onChange={(e) => setHomeowner({ ...homeowner, notes: e.target.value })} placeholder="Brief summary of what was observed and what should be emphasized to the homeowner." rows={5} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Next Step</Label>
+                    <Select value={homeowner.nextStep} onValueChange={(value) => setHomeowner({ ...homeowner, nextStep: value })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="inspection_followup">Inspection Follow-Up</SelectItem>
+                        <SelectItem value="claim_review">Claim Review</SelectItem>
+                        <SelectItem value="proposal_visit">Proposal Visit</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Appointment Date</Label>
+                    <Input type="date" value={homeowner.appointmentDate} onChange={(e) => setHomeowner({ ...homeowner, appointmentDate: e.target.value })} />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-3xl">
+                <CardHeader>
+                  <CardTitle>Quick Status</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 text-sm">
+                  <StatusRow icon={User} title="Homeowner" value={homeowner.name || "Not entered"} />
+                  <StatusRow icon={MapPin} title="Property" value={homeowner.address || "Not entered"} />
+                  <StatusRow icon={CalendarDays} title="Date" value={homeowner.date || "Not entered"} />
+                  <StatusRow icon={FileImage} title="Uploaded Photos" value={`${photos.length}`} />
+                  <StatusRow icon={CalendarCheck2} title="Next Step" value={labelForNextStep(homeowner.nextStep)} />
+                  <div className="grid gap-2">
+                    <Button className="w-full rounded-2xl" onClick={() => uploadRef.current?.click()}>
+                      <Camera className="mr-2 h-4 w-4" /> Add Inspection Photos
+                    </Button>
+                    <Button variant="outline" className="w-full rounded-2xl" onClick={resetInspection}>
+                      Reset Current Inspection
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="photos">
+            <div className="grid gap-6 xl:grid-cols-3">
+              <Card className="rounded-3xl xl:col-span-2">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>Inspection Photos</CardTitle>
+                  </div>
+                  <Button variant="outline" className="rounded-2xl" onClick={() => setShowComparison((v) => !v)}>
+                    <ArrowRightLeft className="mr-2 h-4 w-4" /> {showComparison ? "Hide" : "Show"} Comparison Slides
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  {photos.length === 0 ? (
+                    <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-12 text-center">
+                      <FileImage className="mx-auto mb-4 h-10 w-10 text-slate-400" />
+                      <div className="text-lg font-medium">No photos uploaded yet</div>
+                      <p className="mt-2 text-sm text-slate-500">Upload inspection photos to start building a homeowner-specific slideshow.</p>
+                      <Button className="mt-4 rounded-2xl" onClick={() => uploadRef.current?.click()}>
+                        <Upload className="mr-2 h-4 w-4" /> Upload Photos
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {photos.map((photo, idx) => {
+                        const meta = damageLibrary[photo.damageType];
+                        const Icon = meta.icon;
+                        return (
+                          <Card key={photo.id} className="overflow-hidden rounded-3xl border-slate-200">
+                            <img src={photo.preview} alt={photo.name} className="h-56 w-full object-cover" />
+                            <CardContent className="space-y-3 p-4">
+                              <div className="flex items-center justify-between gap-3">
+                                <Badge className="rounded-full">Photo {idx + 1}</Badge>
+                                <Button variant="ghost" size="sm" onClick={() => removePhoto(photo.id)}>Remove</Button>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Damage Type</Label>
+                                <Select value={photo.damageType} onValueChange={(value) => updatePhoto(photo.id, { damageType: value })}>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {Object.entries(damageLibrary).map(([key, value]) => (
+                                      <SelectItem key={key} value={key}>{value.label}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Observed Location</Label>
+                                <Input value={photo.location} onChange={(e) => updatePhoto(photo.id, { location: e.target.value })} />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Rep Observation</Label>
+                                <Textarea value={photo.observation} rows={3} onChange={(e) => updatePhoto(photo.id, { observation: e.target.value })} />
+                              </div>
+                              <div className="rounded-2xl bg-slate-50 p-3 text-sm text-slate-600">
+                                <div className="mb-1 flex items-center gap-2 font-medium text-slate-900"><Icon className="h-4 w-4" /> {meta.label}</div>
+                                {meta.exterior}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-3xl">
+                <CardHeader>
+                  <CardTitle>Damage Categories</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  {Object.entries(damageLibrary).map(([key, item]) => {
+                    const Icon = item.icon;
+                    return (
+                      <div key={key} className="rounded-2xl bg-slate-50 p-3">
+                        <div className="mb-1 flex items-center gap-2 font-medium"><Icon className="h-4 w-4 text-blue-700" /> {item.label}</div>
+                        <div className="text-slate-600">{item.progression}</div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="presentation">
+            <div className="grid gap-6 lg:grid-cols-[360px,1fr]">
+              <Card className="rounded-3xl">
+                <CardHeader>
+                  <CardTitle>Slideshow Outline</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {presentationSlides.map((slide, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setActiveIndex(idx)}
+                      className={`w-full rounded-2xl border p-3 text-left transition ${idx === activeIndex ? "border-blue-700 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+                    >
+                      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Slide {idx + 1}</div>
+                      <div className="font-medium text-slate-900">{slide.title}</div>
+                    </button>
+                  ))}
+                  <Separator className="my-4" />
+                  <div className="grid gap-2">
+                    <Button className="rounded-2xl" onClick={() => { setPresentationOpen(true); setActiveIndex(0); }}>
+                      <Presentation className="mr-2 h-4 w-4" /> Present Fullscreen
+                    </Button>
+                    <Button variant="outline" className="rounded-2xl" onClick={exportSummary}>
+                      <Download className="mr-2 h-4 w-4" /> Print / Save PDF
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="overflow-hidden rounded-3xl">
+                <CardHeader className="border-b bg-slate-50">
+                  <CardTitle>Slide Preview</CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <SlideRenderer slide={currentSlide} homeowner={homeowner} />
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="history">
+            <div className="grid gap-6 lg:grid-cols-[1fr,360px]">
+              <Card className="rounded-3xl">
+                <CardHeader>
+                  <CardTitle>Saved Inspections</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {savedInspections.length === 0 ? (
+                    <div className="rounded-3xl bg-slate-50 p-8 text-sm text-slate-500">No saved inspections yet.</div>
+                  ) : (
+                    savedInspections.map((record) => (
+                      <div key={record.id} className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 p-4 md:flex-row md:items-center">
+                        <div>
+                          <div className="font-semibold text-slate-900">{record.homeowner.address || "Untitled inspection"}</div>
+                          <div className="mt-1 text-sm text-slate-600">{record.homeowner.name || "No homeowner name"}</div>
+                          <div className="mt-1 text-xs text-slate-500">Saved {record.createdAt}</div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button variant="outline" className="rounded-2xl" onClick={() => loadInspection(record)}>Load</Button>
+                          <Button variant="ghost" className="rounded-2xl text-red-600 hover:text-red-700" onClick={() => deleteInspection(record.id)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-3xl">
+                <CardHeader>
+                  <CardTitle>Field Use Notes</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 text-sm text-slate-700">
+                  <FieldNote icon={ClipboardList} title="1. Upload in the driveway" body="Take 5 to 10 clean photos, then upload them before you begin the explanation." />
+                  <FieldNote icon={ImageIcon} title="2. Tag damage fast" body="Pick the closest damage type and add a short observation for each photo." />
+                  <FieldNote icon={Presentation} title="3. Present on tablet" body="Show the homeowner their real photos first, then the progression slides." />
+                  <FieldNote icon={CalendarCheck2} title="4. Set the next step" body="Before leaving, choose the next step and save the inspection record." />
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      <Dialog open={presentationOpen} onOpenChange={setPresentationOpen}>
+        <DialogContent className="max-w-6xl rounded-3xl border-none p-0">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Homeowner Presentation</DialogTitle>
+          </DialogHeader>
+          <div className="relative bg-slate-950 text-white">
+            <div className="absolute left-4 top-4 z-20 rounded-full bg-white/10 px-3 py-1 text-xs backdrop-blur">{brand.name}</div>
+            <SlideRenderer slide={currentSlide} homeowner={homeowner} fullscreen />
+            <div className="flex items-center justify-between border-t border-white/10 bg-black/40 px-4 py-3">
+              <Button variant="outline" className="rounded-2xl border-white/20 bg-transparent text-white hover:bg-white/10" onClick={prevSlide}>
+                <ChevronLeft className="mr-2 h-4 w-4" /> Previous
+              </Button>
+              <div className="text-sm text-slate-300">Slide {activeIndex + 1} of {presentationSlides.length}</div>
+              <Button variant="outline" className="rounded-2xl border-white/20 bg-transparent text-white hover:bg-white/10" onClick={nextSlide}>
+                Next <ChevronRight className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function StatusRow({ icon: Icon, title, value }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
+      <Icon className="h-5 w-5 text-blue-700" />
+      <div>
+        <div className="font-medium">{title}</div>
+        <div className="text-slate-500">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+function FieldNote({ icon: Icon, title, body }) {
+  return (
+    <div className="rounded-2xl bg-slate-50 p-4">
+      <div className="mb-1 flex items-center gap-2 font-medium text-slate-900"><Icon className="h-4 w-4 text-blue-700" /> {title}</div>
+      <div>{body}</div>
+    </div>
+  );
+}
+
+function labelForNextStep(value) {
+  if (value === "claim_review") return "Claim Review";
+  if (value === "proposal_visit") return "Proposal Visit";
+  return "Inspection Follow-Up";
+}
+
+function SlideRenderer({ slide, homeowner, fullscreen = false }) {
+  const baseClass = fullscreen ? "min-h-[72vh]" : "min-h-[620px]";
+
+  if (!slide) return null;
+
+  if (slide.kind === "cover") {
+    return (
+      <div className={`${baseClass} flex flex-col justify-between bg-gradient-to-br from-slate-900 via-blue-950 to-slate-800 p-8 text-white md:p-12`}>
+        <div>
+          <Badge className="mb-4 rounded-full bg-white/10 text-white hover:bg-white/10">Custom Homeowner Review</Badge>
+          <h2 className="max-w-4xl text-4xl font-bold tracking-tight md:text-6xl">{slide.title}</h2>
+          <p className="mt-4 text-xl text-slate-200">{slide.subtitle}</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-4 text-sm text-slate-200">
+          <div className="rounded-2xl bg-white/10 p-4">Rep: {homeowner.rep || "Not entered"}</div>
+          <div className="rounded-2xl bg-white/10 p-4">Date: {homeowner.date || "Not entered"}</div>
+          <div className="rounded-2xl bg-white/10 p-4">Phone: {homeowner.phone || "Not entered"}</div>
+          <div className="rounded-2xl bg-white/10 p-4">Next step: {labelForNextStep(homeowner.nextStep)}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (slide.kind === "photo") {
+    return (
+      <div className={`${baseClass} grid bg-white lg:grid-cols-[1.1fr,0.9fr]`}>
+        <div className="relative min-h-[360px] bg-slate-100">
+          <img src={slide.image} alt={slide.title} className="h-full w-full object-cover" />
+          <div className="absolute bottom-4 left-4 rounded-2xl bg-black/65 px-4 py-3 text-sm text-white backdrop-blur">{slide.caption}</div>
+        </div>
+        <div className="flex flex-col justify-between p-8">
+          <div>
+            <Badge className="mb-4 rounded-full">Observed Condition</Badge>
+            <h3 className="text-3xl font-bold tracking-tight text-slate-900">{slide.title}</h3>
+            <p className="mt-4 text-lg text-slate-600">{slide.detail}</p>
+          </div>
+          <div className="rounded-3xl bg-amber-50 p-5">
+            <div className="mb-2 flex items-center gap-2 font-semibold text-amber-900"><CheckCircle2 className="h-5 w-5" /> Rep Talking Point</div>
+            <p className="text-base text-amber-900">{slide.talkTrack}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (slide.kind === "compare") {
+    return (
+      <div className={`${baseClass} grid bg-slate-100 lg:grid-cols-2`}>
+        <div className="border-r border-slate-200 bg-white p-6">
+          <div className="mb-4 flex items-center gap-2 text-sm font-medium text-blue-700"><FileImage className="h-4 w-4" /> Current Condition</div>
+          <div className="overflow-hidden rounded-3xl bg-slate-100">
+            <img src={slide.image} alt={slide.title} className="h-[360px] w-full object-cover" />
+          </div>
+          <p className="mt-4 text-slate-700">{slide.nowText}</p>
+        </div>
+        <div className="bg-slate-950 p-6 text-white">
+          <div className="mb-4 flex items-center gap-2 text-sm font-medium text-red-200"><AlertTriangle className="h-4 w-4" /> Likely Progression</div>
+          <div className="flex h-[360px] items-center justify-center rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
+            <div>
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/20"><AlertTriangle className="h-8 w-8 text-red-200" /></div>
+              <div className="text-2xl font-semibold">Progression Example</div>
+              <p className="mt-3 max-w-md text-slate-300">Use this slide to explain how the current condition can develop into larger system failure and interior damage if it is left unresolved.</p>
+            </div>
+          </div>
+          <p className="mt-4 text-slate-200">{slide.laterText}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (slide.kind === "progression") {
+    return (
+      <div className={`${baseClass} grid bg-slate-950 text-white lg:grid-cols-[1fr,1fr]`}>
+        <div className="relative min-h-[360px] bg-black">
+          <img src={slide.image} alt={slide.title} className="h-full w-full object-cover opacity-70" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
+          <div className="absolute bottom-4 left-4 rounded-2xl bg-white/10 px-4 py-3 text-sm backdrop-blur">{slide.caption}</div>
+        </div>
+        <div className="flex flex-col justify-center gap-5 p-8 md:p-12">
+          <Badge className="w-fit rounded-full bg-red-500/20 text-red-100 hover:bg-red-500/20">Progression Risk</Badge>
+          <h3 className="text-3xl font-bold tracking-tight md:text-5xl">{slide.title}</h3>
+          <p className="text-lg text-slate-200">{slide.detail}</p>
+          <div className="rounded-3xl bg-white/10 p-5">
+            <div className="mb-2 font-semibold text-white">Potential Interior Consequence</div>
+            <p className="text-slate-200">{slide.interior}</p>
+          </div>
+          <div className="rounded-3xl border border-red-400/30 bg-red-500/10 p-5">
+            <div className="mb-2 font-semibold text-red-100">Why It Should Be Addressed</div>
+            <p className="text-red-50">{slide.urgency}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (slide.kind === "education") {
+    return (
+      <div className={`${baseClass} flex flex-col justify-center bg-gradient-to-br from-slate-100 to-white p-8 md:p-12`}>
+        <Badge className="mb-4 w-fit rounded-full">Homeowner Education</Badge>
+        <h3 className="max-w-4xl text-3xl font-bold tracking-tight text-slate-900 md:text-5xl">{slide.title}</h3>
+        <p className="mt-4 max-w-3xl text-lg text-slate-600">{slide.body}</p>
+        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {slide.bullets.map((item, idx) => (
+            <div key={idx} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="mb-2 text-sm font-medium uppercase tracking-wide text-blue-700">Point {idx + 1}</div>
+              <div className="text-slate-800">{item}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (slide.kind === "close") {
+    return (
+      <div className={`${baseClass} flex flex-col justify-center bg-gradient-to-br from-blue-900 to-slate-950 p-8 text-white md:p-12`}>
+        <Badge className="mb-4 w-fit rounded-full bg-white/10 text-white hover:bg-white/10">Next Step</Badge>
+        <h3 className="max-w-4xl text-4xl font-bold tracking-tight md:text-6xl">{slide.title}</h3>
+        <p className="mt-5 max-w-3xl text-xl text-slate-200">{slide.body}</p>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <div className="rounded-3xl bg-white/10 p-5">Free documentation review</div>
+          <div className="rounded-3xl bg-white/10 p-5">Clear explanation of damage path</div>
+          <div className="rounded-3xl bg-white/10 p-5">Guidance on best next move</div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+export default App;
